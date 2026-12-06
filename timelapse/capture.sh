@@ -13,7 +13,7 @@ FRAME_DURATION=0.041667            # 1 / PLAYBACK_FPS — keep these two in sync
 RETAIN_SECONDS=$((24 * 3600 + 300))  # 24h + 5min buffer so the 24h window always has frames
 
 # hours:seconds for each rolling window
-WINDOWS=(6:21600 12:43200 24:86400)
+WINDOWS=(3:10800 6:21600 12:43200 24:86400)
 
 build_video() {
   local hours="$1" window_seconds="$2" now_epoch="$3"

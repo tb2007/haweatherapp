@@ -14,7 +14,7 @@ function timeAgo(iso: string) {
 
 function TimelapsePlayer() {
   const { data } = useTimelapseStatus();
-  const [hours, setHours] = useState<6 | 12 | 24>(6);
+  const [hours, setHours] = useState<3 | 6 | 12 | 24>(6);
 
   const windows = data ?? [];
   const active = windows.find((w) => w.hours === hours);
@@ -22,7 +22,7 @@ function TimelapsePlayer() {
   return (
     <div>
       <div className="mb-3 flex gap-2">
-        {([6, 12, 24] as const).map((h) => (
+        {([3, 6, 12, 24] as const).map((h) => (
           <button
             key={h}
             onClick={() => setHours(h)}

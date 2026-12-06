@@ -81,7 +81,7 @@ router.get('/webcam', (req, res) => {
 router.get('/timelapse', (req, res) => {
   if (!process.env.RTSP_URL) return res.json([]);
 
-  const windows = [6, 12, 24].map((hours) => {
+  const windows = [3, 6, 12, 24].map((hours) => {
     try {
       const { mtime } = fs.statSync(`/timelapse-output/snowcam-${hours}h.mp4`);
       return { hours, available: true, updatedAt: mtime.toISOString() };

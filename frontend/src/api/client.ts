@@ -14,7 +14,7 @@ export type HistoryPoint = { t: number; v: number };
 
 export type WebcamCamera = { id: string; name: string; type: 'hls' | 'mjpeg' | 'youtube'; url: string };
 
-export type TimelapseWindow = { hours: 6 | 12 | 24; available: boolean; updatedAt: string | null };
+export type TimelapseWindow = { hours: 3 | 6 | 12 | 24; available: boolean; updatedAt: string | null };
 
 export const api = {
   login: (username: string, password: string) =>
