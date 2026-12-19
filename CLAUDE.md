@@ -263,7 +263,7 @@ go2rtc:1984/api/frame.jpeg?src=camera   (snapshot endpoint)
 
 ## Shareable Links (URL query params)
 
-There's no router; view state is mirrored into the query string via `hooks/useUrlState.ts` (`history.replaceState`, defaults omitted). Opening a link restores the view, and links targeting the camera scroll it into view (waits for in-flight React Query fetches, max 4s, then stays pinned for 2s while late content settles unless the visitor scrolls). A 🔗 Share button in the camera tab row (works for every camera; falls back to the Live/Timelapse row if only one camera is enabled) uses the native share sheet or copies the URL.
+There's no router; view state is mirrored into the query string via `hooks/useUrlState.ts` (`history.replaceState`, defaults omitted). Opening a link restores the view, and links targeting the camera scroll it into view (waits for in-flight React Query fetches, max 4s, then stays pinned for 2s while late content settles unless the visitor scrolls). A 🔗 Share button in the camera tab row (works for every camera; falls back to the Live/Timelapse row if only one camera is enabled) uses the native share sheet or copies the URL. Separately, `ui/SiteShareButton.tsx` in the header always shares the plain home page (`origin + /`), never the current view.
 
 | Param | Values | Default |
 |---|---|---|
@@ -317,7 +317,8 @@ Examples: `/?view=timelapse&tl=24` (SnowCam 24h timelapse), `/?cam=animalalley`,
 - **Site name:** "Green Mountain Weather" — header, footer, browser tab title
 - **Mobile:** Fixed bottom nav bar (`lg:hidden`), main content has `pb-24` to clear it
 - **Desktop:** Sticky top tab bar (`hidden lg:block`)
-- **Header live indicator:** Pulsing green dot (Tailwind `animate-ping`) + "Next update in Xs" countdown, ticks every 1s, resets on each fetch
+- **Header live indicator:** Pulsing green dot (Tailwind `animate-ping`) + "Next update in Xs" countdown, ticks every 1s, resets on each fetch. On mobile it shortens to "Xs" and the title truncates so the header stays one line.
+- **Header share:** 🔗 button (icon-only on mobile, "🔗 Share" on desktop) sharing the home page URL
 - **StatCards:** `border-l-4` colored left border per category (pass `borderAccent` prop)
 - **WeatherHero pressure row:** Pressure · trend badge · Humidity · AQI (number + label, color-coded) — all inline
 - **WeatherHero condition icon:** Derived from WMO weather code (`forecast.hours[0].weatherCode`), night-aware via sunrise/sunset times
