@@ -1,9 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useUrlState } from '../../hooks/useUrlState';
 import { useWebcam } from '../../hooks/useWebcam';
 import { useTimelapseStatus } from '../../hooks/useTimelapseStatus';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 
 const TIMELAPSE_CAMERA_ID = 'camera'; // SnowCam only
+
+// URL-friendly camera key, e.g. "SnowCam" → "snowcam"
+const camSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function ShareButton() {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      /* user cancelled the share sheet */
+    }
+  };
+  return (
+    <button
+      onClick={share}
+      title="Share a link to this view"
+      className="ml-auto rounded-lg bg-slate-600 px-3 py-1.5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-500"
+    >
+      {copied ? '✓ Link copied' : '🔗 Share'}
+    </button>
+  );
+}
 
 function timeAgo(iso: string) {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
@@ -14,7 +44,7 @@ function timeAgo(iso: string) {
 
 function TimelapsePlayer() {
   const { data } = useTimelapseStatus();
-  const [hours, setHours] = useState<3 | 6 | 12 | 24>(6);
+  const [hours, setHours] = useUrlState<3 | 6 | 12 | 24>('tl', 6, [3, 6, 12, 24]);
 
   const windows = data ?? [];
   const active = windows.find((w) => w.hours === hours);
@@ -142,28 +172,35 @@ function MjpegPlayer({ url }: { url: string }) {
 
 export function WebcamPanel() {
   const { data, isLoading } = useWebcam();
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'live' | 'timelapse'>('live');
+  const [camKey, setCamKey] = useUrlState<string>('cam', '');
+  const [mode, setMode] = useUrlState<'live' | 'timelapse'>('view', 'live', ['live', 'timelapse']);
+  const sectionRef = useRef<HTMLElement>(null);
+  const scrolled = useRef(false);
 
   const cameras = data ?? [];
-  const active = cameras.find((c) => c.id === activeId) ?? cameras[0];
+  const active = cameras.find((c) => camSlug(c.name) === camKey) ?? cameras[0];
 
+  const selectCamera = (cam: (typeof cameras)[number]) => {
+    setCamKey(cam === cameras[0] ? '' : camSlug(cam.name));
+    // Timelapse mode only applies to SnowCam; drop back to live on other cameras
+    if (cam.id !== TIMELAPSE_CAMERA_ID) setMode('live');
+  };
+
+  // When opened from a shared link that targets a camera, scroll it into view once
   useEffect(() => {
-    if (cameras.length && !cameras.some((c) => c.id === activeId)) {
-      setActiveId(cameras[0].id);
+    if (scrolled.current || !cameras.length || !sectionRef.current) return;
+    scrolled.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('cam') || params.has('view') || params.has('tl')) {
+      sectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [cameras, activeId]);
-
-  // Timelapse mode only applies to SnowCam; drop back to live if the user switches cameras
-  useEffect(() => {
-    if (active?.id !== TIMELAPSE_CAMERA_ID) setMode('live');
-  }, [active?.id]);
+  }, [cameras.length]);
 
   if (isLoading) return <div className="flex justify-center py-8"><LoadingSpinner /></div>;
   if (!cameras.length) return null;
 
   return (
-    <section>
+    <section ref={sectionRef} className="scroll-mt-28">
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-slate-400">
         Live Camera
       </h2>
@@ -173,7 +210,7 @@ export function WebcamPanel() {
             {cameras.map((cam) => (
               <button
                 key={cam.id}
-                onClick={() => setActiveId(cam.id)}
+                onClick={() => selectCamera(cam)}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   active?.id === cam.id
                     ? 'bg-sky-500 text-white'
@@ -198,6 +235,7 @@ export function WebcamPanel() {
                 {m}
               </button>
             ))}
+            <ShareButton />
           </div>
         )}
 

@@ -261,6 +261,20 @@ go2rtc:1984/api/frame.jpeg?src=camera   (snapshot endpoint)
 - `timelapse-data/` is a host bind mount (gitignored), not a named Docker volume, so it survives the GitHub Actions deploy's `docker compose up -d --build --force-recreate`. On a fresh deploy host it's created automatically on first `docker compose up`; no manual step needed beyond the usual `plex` ownership of `/media/dockerdata/haweatherapp/`.
 - If `RTSP_URL` is unset, the `timelapse` container idles (no captures, no errors) — same gating as the webcam feature.
 
+## Shareable Links (URL query params)
+
+There's no router; view state is mirrored into the query string via `hooks/useUrlState.ts` (`history.replaceState`, defaults omitted). Opening a link restores the view, and links targeting the camera scroll it into view. A 🔗 Share button (SnowCam only) uses the native share sheet or copies the URL.
+
+| Param | Values | Default |
+|---|---|---|
+| `tab` | `current`, `history` | `current` |
+| `range` | `6`, `24`, `48`, `168` (history hours) | `24` |
+| `cam` | camera name lowercased: `snowcam`, `animalalley` | first camera |
+| `view` | `live`, `timelapse` (SnowCam only) | `live` |
+| `tl` | `3`, `6`, `12`, `24` (timelapse hours) | `6` |
+
+Examples: `/?view=timelapse&tl=24` (SnowCam 24h timelapse), `/?cam=animalalley`, `/?tab=history&range=168`.
+
 ## Live Data
 
 - Current conditions poll every **20 seconds** via React Query

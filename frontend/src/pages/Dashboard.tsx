@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useUrlState } from '../hooks/useUrlState';
 import { useCurrentWeather } from '../hooks/useCurrentWeather';
 import { POLL_INTERVAL_MS } from '../constants/entities';
 import { Header } from '../components/layout/Header';
@@ -26,8 +26,8 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export function Dashboard() {
   const { dataUpdatedAt } = useCurrentWeather();
   const lastFetched = dataUpdatedAt ? new Date(dataUpdatedAt) : null;
-  const [tab, setTab] = useState<Tab>('current');
-  const [hours, setHours] = useState(24);
+  const [tab, setTab] = useUrlState<Tab>('tab', 'current', ['current', 'history']);
+  const [hours, setHours] = useUrlState<number>('range', 24, [6, 24, 48, 168]);
 
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-slate-800 via-slate-800 to-slate-700">
