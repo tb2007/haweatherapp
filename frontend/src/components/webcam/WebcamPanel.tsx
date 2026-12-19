@@ -256,6 +256,7 @@ export function WebcamPanel() {
                 {cam.name}
               </button>
             ))}
+            <ShareButton />
           </div>
         )}
         {active?.id === TIMELAPSE_CAMERA_ID && (
@@ -271,7 +272,7 @@ export function WebcamPanel() {
                 {m}
               </button>
             ))}
-            <ShareButton />
+            {cameras.length === 1 && <ShareButton />}
           </div>
         )}
 

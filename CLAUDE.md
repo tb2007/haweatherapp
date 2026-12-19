@@ -263,7 +263,7 @@ go2rtc:1984/api/frame.jpeg?src=camera   (snapshot endpoint)
 
 ## Shareable Links (URL query params)
 
-There's no router; view state is mirrored into the query string via `hooks/useUrlState.ts` (`history.replaceState`, defaults omitted). Opening a link restores the view, and links targeting the camera scroll it into view (waits for in-flight React Query fetches, max 4s, then stays pinned for 2s while late content settles unless the visitor scrolls). A 🔗 Share button (SnowCam only) uses the native share sheet or copies the URL.
+There's no router; view state is mirrored into the query string via `hooks/useUrlState.ts` (`history.replaceState`, defaults omitted). Opening a link restores the view, and links targeting the camera scroll it into view (waits for in-flight React Query fetches, max 4s, then stays pinned for 2s while late content settles unless the visitor scrolls). A 🔗 Share button in the camera tab row (works for every camera; falls back to the Live/Timelapse row if only one camera is enabled) uses the native share sheet or copies the URL.
 
 | Param | Values | Default |
 |---|---|---|
