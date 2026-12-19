@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type RefObject } from 'react';
+import { useIsFetching } from '@tanstack/react-query';
 import { useUrlState } from '../../hooks/useUrlState';
 import { useWebcam } from '../../hooks/useWebcam';
 import { useTimelapseStatus } from '../../hooks/useTimelapseStatus';
@@ -8,6 +9,50 @@ const TIMELAPSE_CAMERA_ID = 'camera'; // SnowCam only
 
 // URL-friendly camera key, e.g. "SnowCam" → "snowcam"
 const camSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const isDeepLink = () => {
+  const params = new URLSearchParams(window.location.search);
+  return params.has('cam') || params.has('view') || params.has('tl');
+};
+
+/**
+ * When the page is opened from a shared camera link, scroll the camera into view.
+ * Waits for in-flight queries (weather, forecast, etc.) so sections above don't
+ * grow after the scroll, then keeps it pinned while late content settles — until
+ * the visitor interacts.
+ */
+function useScrollIntoViewOnDeepLink(ref: RefObject<HTMLElement>, ready: boolean) {
+  const done = useRef(false);
+  const fetching = useIsFetching();
+  const [timedOut, setTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (!isDeepLink()) return;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    const t = setTimeout(() => setTimedOut(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (done.current || !ready || !el || !isDeepLink()) return;
+    if (fetching > 0 && !timedOut) return;
+    done.current = true;
+
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, stop));
+    };
+    const observer = new ResizeObserver(() => el.scrollIntoView({ behavior: 'auto', block: 'start' }));
+    observer.observe(document.body);
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    const timer = setTimeout(stop, 2000);
+  }, [ref, ready, fetching, timedOut]);
+}
 
 function ShareButton() {
   const [copied, setCopied] = useState(false);
@@ -175,7 +220,6 @@ export function WebcamPanel() {
   const [camKey, setCamKey] = useUrlState<string>('cam', '');
   const [mode, setMode] = useUrlState<'live' | 'timelapse'>('view', 'live', ['live', 'timelapse']);
   const sectionRef = useRef<HTMLElement>(null);
-  const scrolled = useRef(false);
 
   const cameras = data ?? [];
   const active = cameras.find((c) => camSlug(c.name) === camKey) ?? cameras[0];
@@ -186,15 +230,7 @@ export function WebcamPanel() {
     if (cam.id !== TIMELAPSE_CAMERA_ID) setMode('live');
   };
 
-  // When opened from a shared link that targets a camera, scroll it into view once
-  useEffect(() => {
-    if (scrolled.current || !cameras.length || !sectionRef.current) return;
-    scrolled.current = true;
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('cam') || params.has('view') || params.has('tl')) {
-      sectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [cameras.length]);
+  useScrollIntoViewOnDeepLink(sectionRef, cameras.length > 0);
 
   if (isLoading) return <div className="flex justify-center py-8"><LoadingSpinner /></div>;
   if (!cameras.length) return null;
