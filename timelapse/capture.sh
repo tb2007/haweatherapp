@@ -14,13 +14,13 @@ RETAIN_SECONDS=$((24 * 3600 + 300))  # 24h + 5min buffer so the 24h window alway
 
 # Weather overlay — read through our own API so the HA token stays in the api container
 SENSOR=sensor.gw1100b_v2_0_4
-WEATHER_URL="http://api:3001/api/weather/states?ids=${SENSOR}_outdoor_temperature,${SENSOR}_wind_speed,${SENSOR}_wind_gust,${SENSOR}_wind_direction"
+WEATHER_URL="http://api:3001/api/weather/states?ids=${SENSOR}_outdoor_temperature,${SENSOR}_wind_speed,${SENSOR}_wind_gust"
 
 # hours:seconds for each rolling window
 WINDOWS=(3:10800 6:21600 12:43200 24:86400)
 
 # Saves the current readings as one line of overlay text next to the frame, e.g.
-# "31°F   Wind NW 12 mph   Gust 24 mph". Unavailable readings are left out; if
+# "31°F   Wind 12 mph   Gust 24 mph". Unavailable readings are left out; if
 # there are none, no file is written and the frame simply has no overlay.
 fetch_weather() {
   local ts="$1" text
@@ -28,10 +28,9 @@ fetch_weather() {
     def num($k): .[$s + "_" + $k].state | tonumber? | select(isnormal or . == 0);
     def unit($k): .[$s + "_" + $k].attributes.unit_of_measurement // "";
     def whole: round + 0;  # + 0 turns -0 into 0
-    def compass: ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][(. / 22.5 | round) % 16];
     [
       (num("outdoor_temperature") | "\(whole)") + unit("outdoor_temperature"),
-      "Wind " + ((num("wind_direction") | compass + " ") // "") + (num("wind_speed") | "\(whole)") + " " + unit("wind_speed"),
+      "Wind " + (num("wind_speed") | "\(whole)") + " " + unit("wind_speed"),
       "Gust " + (num("wind_gust") | "\(whole)") + " " + unit("wind_gust")
     ] | join("   ") | gsub("[{}\\\\\n\r]"; "")') || return 0
   [ -n "$text" ] && printf '%s\n' "$text" > "$FRAMES_DIR/$ts.txt"
