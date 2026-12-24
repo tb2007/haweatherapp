@@ -51,8 +51,8 @@ weatherapp/
 │       ├── auth.js             # POST /api/auth/login|logout, GET /api/auth/me
 │       └── weather.js          # GET /api/weather/states|history/:id|webcam|timelapse
 ├── timelapse/
-│   ├── Dockerfile               # alpine + ffmpeg + curl + bash
-│   └── capture.sh                # snapshot loop (30s) + rolling 3/6/12/24h mp4 rebuild (~15min)
+│   ├── Dockerfile               # alpine + ffmpeg + curl + bash + jq + DejaVu font
+│   └── capture.sh                # snapshot + weather readings loop (30s) + rolling 3/6/12/24h mp4 rebuild (~15min)
 └── frontend/
     ├── Dockerfile              # multi-stage: node build → nginx:alpine
     ├── nginx.conf              # SPA fallback + /api/ proxy_pass to api:3001
@@ -246,7 +246,7 @@ go2rtc:1984/api/frame.jpeg?src=camera   (snapshot endpoint)
           ↓ curl every 30s
    timelapse container (alpine + ffmpeg + curl, timelapse/capture.sh)
           ↓ writes
-   ./timelapse-data/frames/*.jpg          (rolling ~24h5m window, pruned)
+   ./timelapse-data/frames/*.jpg + *.txt  (frame + overlay text; rolling ~24h5m window, pruned)
           ↓ every ~15 min, ffmpeg concat-demuxer rebuild
    ./timelapse-data/output/snowcam-{3,6,12,24}h.mp4
           ↓ bind-mounted read-only into
@@ -256,6 +256,8 @@ go2rtc:1984/api/frame.jpeg?src=camera   (snapshot endpoint)
 
 - **Capture interval:** 30s. **Playback:** 24fps → 3h≈15s clip, 6h≈30s, 12h≈60s, 24h≈120s.
 - **Rebuild cadence:** every ~30 captures (~15 min). Videos are written to a `.tmp.mp4` and `mv`'d into place so nginx/the browser never reads a half-written file.
+- **Weather overlay:** after each snapshot the container calls `http://api:3001/api/weather/states` and saves one line (`31°F   Wind NW 12 mph   Gust 24 mph`) to `frames/<ts>.txt`. JPEGs stay clean; the text is drawn at rebuild time via a generated ASS subtitle file, so style changes (in `ass_header`) apply to all retained frames. Unavailable readings are omitted; frames without a `.txt` get no overlay. The HA token stays in the `api` container.
+- **Overlay timing:** `settb=1/24,setpts=N` before the `ass` filter is required. The concat demuxer's own timestamps are too coarse and put readings one frame off.
 - `GET /api/weather/timelapse` returns `[{ hours, available, updatedAt }]` for 3/6/12/24, gated on `RTSP_URL` being set (same pattern as `/api/weather/webcam`). The frontend polls this every 5 min and uses `updatedAt` as a cache-busting query param on the `<video>` src.
 - `WebcamPanel.tsx` shows a Live/Timelapse toggle only when the active camera is SnowCam (`id === 'camera'`); the AnimalAlley tab never shows it.
 - `timelapse-data/` is a host bind mount (gitignored), not a named Docker volume, so it survives the GitHub Actions deploy's `docker compose up -d --build --force-recreate`. On a fresh deploy host it's created automatically on first `docker compose up`; no manual step needed beyond the usual `plex` ownership of `/media/dockerdata/haweatherapp/`.
